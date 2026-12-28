@@ -42,7 +42,7 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public Inbox inbox(Long userId) {
-        List<NotificationView> items = notifications.findTop30ByUserIdOrderByCreatedAtDesc(userId).stream()
+        List<NotificationView> items = notifications.findTop30ByUserIdOrderByCreatedAtDescIdDesc(userId).stream()
                 .map(n -> new NotificationView(n.getId(), n.getTicketId(), n.getType(), n.getMessage(),
                         n.getReadAt() != null, n.getCreatedAt()))
                 .toList();

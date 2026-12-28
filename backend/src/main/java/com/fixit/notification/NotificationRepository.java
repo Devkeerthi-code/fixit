@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
-    List<Notification> findTop30ByUserIdOrderByCreatedAtDesc(Long userId);
+    List<Notification> findTop30ByUserIdOrderByCreatedAtDescIdDesc(Long userId);
 
     long countByUserIdAndReadAtIsNull(Long userId);
 
