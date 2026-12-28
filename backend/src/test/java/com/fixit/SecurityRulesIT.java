@@ -40,7 +40,11 @@ class SecurityRulesIT extends IntegrationTest {
     @Test
     void expiredOrTamperedTokensAreRejected() throws Exception {
         Cookie valid = api.cookieFor(w.resident());
-        api.mvc().perform(get("/api/me").cookie(new Cookie(AuthCookies.ACCESS, valid.getValue() + "x")))
+        // change the first character of the signature, so the bytes really differ
+        String token = valid.getValue();
+        int sig = token.lastIndexOf('.') + 1;
+        String tampered = token.substring(0, sig) + (token.charAt(sig) == 'A' ? 'B' : 'A') + token.substring(sig + 1);
+        api.mvc().perform(get("/api/me").cookie(new Cookie(AuthCookies.ACCESS, tampered)))
                 .andExpect(status().isUnauthorized());
         clock.advance(Duration.ofMinutes(16));
         api.mvc().perform(get("/api/me").cookie(valid)).andExpect(status().isUnauthorized());
@@ -97,6 +101,19 @@ class SecurityRulesIT extends IntegrationTest {
         api.perform(root, get("/api/platform/stats"), null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hostels").value(1));
+    }
+
+    @Test
+    void loggingOutEndsTheSessionImmediately() throws Exception {
+        var login = api.mvc().perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"res-s@fixit.test\",\"password\":\"correct-horse-1\"}"))
+                .andExpect(status().isOk()).andReturn();
+        Cookie refresh = login.getResponse().getCookie(AuthCookies.REFRESH);
+
+        api.mvc().perform(post("/api/auth/logout").cookie(refresh).with(csrf()))
+                .andExpect(status().isNoContent());
+        api.mvc().perform(post("/api/auth/refresh").cookie(refresh).with(csrf()))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

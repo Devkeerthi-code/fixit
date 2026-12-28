@@ -88,7 +88,7 @@ class PersistenceIT extends IntegrationTest {
     }
 
     @Test
-    void databaseConstraintsBackUpTheRules() {
+    void databaseConstraintsBackUpTheRules() throws Exception {
         // a room ticket must have a room
         assertThatThrownBy(() -> jdbc.sql("""
                 INSERT INTO ticket (hostel_id, number, reporter_id, category_id, block_id, common_area, description,
@@ -98,7 +98,8 @@ class PersistenceIT extends IntegrationTest {
                 .param("c", w.categories().get("PLUMBING")).param("b", w.blockIds().get(0)).update())
                 .isInstanceOf(DataIntegrityViolationException.class);
 
-        // ratings are 1..5
+        // ratings are 1..5 (needs a row: an UPDATE that matches nothing can't break a constraint)
+        api.raiseOk(w.resident(), w.categories().get("PLUMBING"), null);
         assertThatThrownBy(() -> jdbc.sql("UPDATE ticket SET rating = 6").update())
                 .isInstanceOf(DataIntegrityViolationException.class);
 
