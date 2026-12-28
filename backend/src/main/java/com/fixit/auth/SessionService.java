@@ -15,6 +15,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
@@ -75,7 +76,7 @@ public class SessionService {
         }
         if (current.getRevokedAt() != null && current.getRevokedAt().isBefore(now.minus(REUSE_GRACE))) {
             // an old token came back: assume it was stolen and end every session from that login
-            tokens.revokeFamily(current.getFamilyId(), now);
+            endFamily(current.getFamilyId(), now);
             throw invalid();
         }
         current.revoke(now);
@@ -89,7 +90,12 @@ public class SessionService {
     @Transactional
     public void end(String rawRefreshToken) {
         tokens.findByTokenHash(hash(rawRefreshToken))
-                .ifPresent(t -> tokens.revokeFamily(t.getFamilyId(), Instant.now(clock)));
+                .ifPresent(t -> endFamily(t.getFamilyId(), Instant.now(clock)));
+    }
+
+    /** PostgreSQL rounds to microseconds; truncating first keeps the stored expiry from landing just after now. */
+    private void endFamily(UUID family, Instant now) {
+        tokens.revokeFamily(family, now.truncatedTo(ChronoUnit.MICROS));
     }
 
     private void issue(AppUser user, UUID family, HttpServletResponse response) {
