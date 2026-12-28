@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import type { Me } from "../api/types";
@@ -49,7 +49,12 @@ describe("role routing", () => {
     withMe(aMe("WARDEN", { room: null }));
     renderWithProviders(<App />, { route: "/" });
     expect(await screen.findByRole("heading", { level: 1, name: "How things are going." })).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: /Export CSV/ })).toHaveAttribute("href", "/api/dashboard/export.csv?from=2026-10-18&to=2026-11-16");
+    // the link gets its dates only once the dashboard data has loaded
+    await waitFor(
+      () =>
+        expect(screen.getByRole("link", { name: /Export CSV/ })).toHaveAttribute("href", "/api/dashboard/export.csv?from=2026-10-18&to=2026-11-16"),
+      { timeout: 5000 },
+    );
   });
 
   it("keeps residents out of warden pages", async () => {
