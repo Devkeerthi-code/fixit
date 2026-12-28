@@ -100,9 +100,9 @@ public class DashboardService {
                   (SELECT count(*) FROM ticket WHERE hostel_id = :h AND status IN %s) AS open_now,
                   count(*) AS created,
                   count(*) FILTER (WHERE status = 'CLOSED') AS closed,
-                  avg(EXTRACT(EPOCH FROM (resolved_at - created_at)) / 3600.0) FILTER (WHERE resolved_at IS NOT NULL) AS avg_hours,
+                  (avg(EXTRACT(EPOCH FROM (resolved_at - created_at)) / 3600.0) FILTER (WHERE resolved_at IS NOT NULL))::float8 AS avg_hours,
                   count(*) FILTER (WHERE sla_breached_at IS NOT NULL) AS breached,
-                  avg(rating) AS avg_rating
+                  avg(rating)::float8 AS avg_rating
                 FROM ticket
                 WHERE hostel_id = :h AND created_at >= :from AND created_at < :to
                 """.formatted(OPEN))
@@ -134,7 +134,7 @@ public class DashboardService {
                 SELECT u.id, u.name,
                        count(t.id) FILTER (WHERE t.status IN ('ASSIGNED','IN_PROGRESS','REOPENED')) AS open,
                        count(t.id) FILTER (WHERE t.resolved_at >= :from AND t.resolved_at < :to) AS resolved,
-                       avg(t.rating) FILTER (WHERE t.closed_at >= :from AND t.closed_at < :to) AS avg_rating
+                       (avg(t.rating) FILTER (WHERE t.closed_at >= :from AND t.closed_at < :to))::float8 AS avg_rating
                 FROM app_user u
                 LEFT JOIN ticket t ON t.assignee_id = u.id
                 WHERE u.hostel_id = :h AND u.role = 'STAFF' AND u.active
