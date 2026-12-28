@@ -113,7 +113,8 @@ class HostelIsolationIT extends IntegrationTest {
     void dashboardCountsOnlyTheWardensHostel() throws Exception {
         JsonNode dash = api.read(api.perform(b.warden(), get("/api/dashboard"), null));
         assertThat(dash.get("summary").get("created").asLong()).isZero();
-        String csv = api.perform(b.warden(), get("/api/dashboard/export.csv"), null).andReturn().getResponse().getContentAsString();
+        String csv = api.perform(b.warden(), get("/api/dashboard/export.csv"), null)
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(csv.lines().count()).isEqualTo(1); // header only
     }
 }

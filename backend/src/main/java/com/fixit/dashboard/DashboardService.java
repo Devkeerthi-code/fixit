@@ -53,6 +53,8 @@ public class DashboardService {
                 openBy(h, "b.name", "block b ON b.id = t.block_id"), staff(h, r), recurring(h, r));
     }
 
+    /** Not read-only like the rest of this class: it also counts the export. */
+    @Transactional
     public String exportCsv(AuthUser me, LocalDate from, LocalDate to) {
         long h = me.requireHostel();
         Range r = range(from, to);
