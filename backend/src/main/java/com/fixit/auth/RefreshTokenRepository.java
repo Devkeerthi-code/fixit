@@ -11,7 +11,8 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
 
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
+    /** Also expires every token in the family, so the short reuse grace for rotated tokens can't revive an ended session. */
     @Modifying
-    @Query("update RefreshToken r set r.revokedAt = :now where r.familyId = :familyId and r.revokedAt is null")
+    @Query("update RefreshToken r set r.revokedAt = coalesce(r.revokedAt, :now), r.expiresAt = :now where r.familyId = :familyId")
     int revokeFamily(UUID familyId, Instant now);
 }

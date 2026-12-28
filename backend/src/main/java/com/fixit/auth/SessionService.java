@@ -70,7 +70,7 @@ public class SessionService {
         Instant now = Instant.now(clock);
         RefreshToken current = tokens.findByTokenHash(hash(rawRefreshToken))
                 .orElseThrow(SessionService::invalid);
-        if (current.getExpiresAt().isBefore(now)) {
+        if (!current.getExpiresAt().isAfter(now)) {
             throw invalid();
         }
         if (current.getRevokedAt() != null && current.getRevokedAt().isBefore(now.minus(REUSE_GRACE))) {
